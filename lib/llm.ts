@@ -2,10 +2,9 @@
 // jadi intent; LLM tidak pernah menyentuh DB, hasilnya selalu divalidasi ulang di intent.ts.
 
 const DEFAULT_MODELS = [
-  "openrouter/google/gemma-4-31b-it:free",
-  "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
-  "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-  // Cadangan terakhir: paling stabil di tes 2026-09-15, tapi bisa sampai 10 detik
+  // Combo di ai.zenio.id: isi dan urutan fallback-nya diatur di sana
+  "finance-zenio-model",
+  // Cadangan kalau combo-nya rusak atau terhapus
   "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
 ];
 
@@ -75,7 +74,8 @@ async function callModel(
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({ model, messages, temperature: 0 }),
+    // Tanpa stream: false, combo pernah membalas HTTP 400 (tes 2026-11-26)
+    body: JSON.stringify({ model, messages, temperature: 0, stream: false }),
     signal: AbortSignal.timeout(timeoutMs),
   });
 
