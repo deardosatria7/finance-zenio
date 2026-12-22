@@ -51,6 +51,7 @@ export function TransferList({ transfers }: { transfers: BarisTransfer[] }) {
             </div>
             <div className="text-xs text-muted-foreground truncate">
               {new Date(t.createdAt).toLocaleDateString("id-ID", {
+                timeZone: "Asia/Jakarta",
                 day: "numeric",
                 month: "short",
                 year: "numeric",

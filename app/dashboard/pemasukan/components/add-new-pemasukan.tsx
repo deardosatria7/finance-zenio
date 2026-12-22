@@ -20,6 +20,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { RupiahInput } from "@/components/rupiah-input";
+import { hariIniWIB } from "@/lib/whatsapp/waktu";
 
 import {
   Form,
@@ -102,6 +104,7 @@ export function AddNewPemasukanForm({
     defaultValues: {
       nama_pemasukan: "",
       nominal: 0,
+      tanggal: hariIniWIB(),
       kategori: "Lainnya",
       wallet_id: wallets.find((w) => w.isDefault)?.id,
     },
@@ -204,13 +207,24 @@ export function AddNewPemasukanForm({
             <FormItem>
               <FormLabel>Nominal</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
-                  placeholder="Masukkan nominal"
+                <RupiahInput
+                  placeholder="0"
                   {...field}
-                  onChange={(e) => field.onChange(Number(e.target.value))}
-                  onWheel={(e) => e.currentTarget.blur()}
                 />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="tanggal"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tanggal</FormLabel>
+              <FormControl>
+                <Input type="date" max={hariIniWIB()} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

@@ -16,6 +16,8 @@ import {
 
 /** Tanggal transaksi; kosong = waktu sekarang */
 type Tanggal = { tanggal?: Date };
+/** Isi form tanpa `tanggal` string; service menerimanya sebagai Date */
+type Isi<T extends z.ZodType> = Omit<z.infer<T>, "tanggal"> & Tanggal;
 
 // Rate limiter
 async function consumerRateLimit(key: string) {
@@ -28,7 +30,7 @@ async function consumerRateLimit(key: string) {
 
 export async function addPemasukan(
   userId: string,
-  data: z.infer<typeof PemasukanFormSchema> & Tanggal,
+  data: Isi<typeof PemasukanFormSchema>,
 ) {
   await consumerRateLimit(`pemasukan_${userId}`);
   await cekWalletAktif(userId, data.wallet_id);
@@ -51,7 +53,7 @@ export async function addPemasukan(
 
 export async function editPemasukan(
   userId: string,
-  data: z.infer<typeof EditPemasukanSchema> & Tanggal,
+  data: Isi<typeof EditPemasukanSchema>,
 ) {
   await cekWalletAktif(userId, data.wallet_id);
 
@@ -85,7 +87,7 @@ export async function deletePemasukan(userId: string, id: number) {
 
 export async function addPengeluaran(
   userId: string,
-  data: z.infer<typeof PengeluaranFormSchema> & Tanggal,
+  data: Isi<typeof PengeluaranFormSchema>,
 ) {
   await consumerRateLimit(`pengeluaran_${userId}`);
   await cekWalletAktif(userId, data.wallet_id);
@@ -107,7 +109,7 @@ export async function addPengeluaran(
 
 export async function editPengeluaran(
   userId: string,
-  data: z.infer<typeof EditPengeluaranSchema> & Tanggal,
+  data: Isi<typeof EditPengeluaranSchema>,
 ) {
   await cekWalletAktif(userId, data.wallet_id);
 

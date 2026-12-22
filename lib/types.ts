@@ -1,6 +1,7 @@
 import { InferSelectModel } from "drizzle-orm";
 import { pemasukan, pengeluaran, wallet } from "@/db/schema";
 import { z } from "zod";
+import { hariIniWIB } from "./whatsapp/waktu";
 
 export type Pemasukan = InferSelectModel<typeof pemasukan>;
 export type Pengeluaran = InferSelectModel<typeof pengeluaran>;
@@ -50,11 +51,18 @@ const WalletIdSchema = z.number({ error: "Pilih wallet" }).int().positive();
 const kategoriDari = (daftar: readonly string[]) =>
   z.string().refine((k) => daftar.includes(k), "Pilih kategori");
 
+// "YYYY-MM-DD" menurut WIB; z.iso.date menolak tanggal yang tidak ada (31 Feb)
+const TanggalSchema = z.iso
+  .date("Tanggal tidak valid")
+  .refine((t) => t >= "2000-01-01", "Tanggal terlalu lama")
+  .refine((t) => t <= hariIniWIB(), "Tidak boleh di masa depan");
+
 export const PemasukanFormSchema = z.object({
   nama_pemasukan: NamaSchema,
   nominal: NominalSchema,
   kategori: kategoriDari(KATEGORI_PEMASUKAN),
   wallet_id: WalletIdSchema,
+  tanggal: TanggalSchema.optional(),
 });
 
 export const EditPemasukanSchema = PemasukanFormSchema.extend({
@@ -66,6 +74,7 @@ export const PengeluaranFormSchema = z.object({
   nominal: NominalSchema,
   kategori: kategoriDari(KATEGORI_PENGELUARAN),
   wallet_id: WalletIdSchema,
+  tanggal: TanggalSchema.optional(),
 });
 
 export const EditPengeluaranSchema = PengeluaranFormSchema.extend({

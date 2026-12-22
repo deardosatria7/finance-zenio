@@ -93,7 +93,9 @@ export async function GET(req: NextRequest) {
   const header = `${label},Kategori,Wallet,Nominal,Tanggal\n`;
   const csvBody = rows
     .map((r) => {
-      const tanggal = new Date(r.tanggal).toLocaleDateString("id-ID");
+      const tanggal = new Date(r.tanggal).toLocaleDateString("id-ID", {
+        timeZone: "Asia/Jakarta",
+      });
       return `${selCsv(r.nama)},${selCsv(r.kategori)},${selCsv(r.walletNama ?? "-")},${r.nominal},${selCsv(tanggal)}`;
     })
     .join("\n");

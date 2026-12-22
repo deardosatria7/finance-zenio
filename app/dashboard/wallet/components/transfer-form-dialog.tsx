@@ -1,5 +1,6 @@
 "use client";
 
+import { RupiahInput } from "@/components/rupiah-input";
 import { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -131,12 +132,9 @@ function TransferForm({
             <FormItem>
               <FormLabel>Nominal</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
-                  placeholder="Masukan nominal"
+                <RupiahInput
+                  placeholder="0"
                   {...field}
-                  onChange={(e) => field.onChange(Number(e.target.value))}
-                  onWheel={(e) => e.currentTarget.blur()}
                 />
               </FormControl>
               <FormMessage />

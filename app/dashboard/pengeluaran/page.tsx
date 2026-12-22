@@ -144,6 +144,7 @@ export default async function PengeluaranPage({
             nominal: Number(item.nominal),
             kategori: item.kategori,
             wallet_id: item.walletId,
+            tanggal: kunciHari(item.createdAt),
           }}
           wallets={walletAktif}
         />

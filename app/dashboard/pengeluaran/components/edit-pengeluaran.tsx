@@ -20,6 +20,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { RupiahInput } from "@/components/rupiah-input";
+import { hariIniWIB } from "@/lib/whatsapp/waktu";
 
 import {
   Form,
@@ -64,6 +66,8 @@ export function ButtonEditPengeluaran({
         onClick={() => setOpen(true)}
         className="hover:cursor-pointer"
         variant={"outline"}
+        size="icon"
+        aria-label="Edit pengeluaran"
       >
         <Pencil />
       </Button>
@@ -102,7 +106,9 @@ export function EditPengeluaranForm({
   async function onSubmit(values: z.infer<typeof EditPengeluaranSchema>) {
     try {
       setLoadingStates((prev) => ({ ...prev, isSubmitting: true }));
-      await EditPengeluaran(values);
+      // Tanggal yang tidak diubah tidak dikirim, supaya jam aslinya tetap
+      const { tanggal, ...isi } = values;
+      await EditPengeluaran(tanggal === data.tanggal ? isi : values);
       toast.success("Berhasil mengedit pengeluaran!");
       onSuccess?.();
       form.reset();
@@ -129,7 +135,7 @@ export function EditPengeluaranForm({
             <FormItem>
               <FormLabel>Nama Pengeluaran</FormLabel>
               <FormControl>
-                <Input placeholder="e.g. Pulsa dan internet" {...field} />
+                <Input placeholder="Contoh: Pulsa dan internet" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -196,13 +202,24 @@ export function EditPengeluaranForm({
             <FormItem>
               <FormLabel>Nominal</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
-                  placeholder="Masukan nominal"
+                <RupiahInput
+                  placeholder="0"
                   {...field}
-                  onChange={(e) => field.onChange(Number(e.target.value))}
-                  onWheel={(e) => e.currentTarget.blur()}
                 />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="tanggal"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tanggal</FormLabel>
+              <FormControl>
+                <Input type="date" max={hariIniWIB()} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
