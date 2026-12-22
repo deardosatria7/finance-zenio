@@ -1,19 +1,28 @@
+import { and, eq, gte, ilike, lt, sql } from "drizzle-orm";
+
+import ExportButton from "@/components/export-button";
+import MonthFilter from "@/components/month-filter";
+import { PageHeader, PageShell } from "@/components/page-header";
+import Pagination from "@/components/pagination";
 import SearchBar from "@/components/search-bar";
+import { kunciHari, TransactionList } from "@/components/transaction-list";
+import { TransactionSummary } from "@/components/transaction-summary";
+import WalletFilter from "@/components/wallet-filter";
 import { db } from "@/db";
 import { pemasukan } from "@/db/schema";
-import { getUserSessionSSR } from "@/lib/session";
-import { and, eq, ilike, gte, lt, sql } from "drizzle-orm";
-import PemasukanTable from "./components/pemasukan-table";
-import { PageHeader, PageShell } from "@/components/page-header";
-import { StatCard } from "@/components/stat-card";
-import { getDateRange } from "@/lib/utils";
 import { bagianWIB, waktuWIB } from "@/lib/periode";
-import { ButtonAddNewPemasukan } from "./components/add-new-pemasukan";
-import Pagination from "@/components/pagination";
-import MonthFilter from "@/components/month-filter";
-import ExportButton from "@/components/export-button";
+import { getUserSessionSSR } from "@/lib/session";
+import { getDateRange } from "@/lib/utils";
 import { getWallets } from "@/lib/wallets";
-import WalletFilter from "@/components/wallet-filter";
+import { ButtonAddNewPemasukan } from "./components/add-new-pemasukan";
+import { ButtonDeletePemasukan } from "./components/delete-pemasukan-button";
+import { ButtonEditPemasukan } from "./components/edit-pemasukan";
+
+/** Angka bulat >= 1 dari URL; selain itu pakai nilai bawaan */
+function angka(nilai: unknown, bawaan: number) {
+  const n = Math.floor(Number(nilai));
+  return n >= 1 ? n : bawaan;
+}
 
 export default async function PemasukanPage({
   searchParams,
@@ -26,8 +35,8 @@ export default async function PemasukanPage({
   const searchQuery =
     typeof params.search === "string" ? params.search.trim() : "";
 
-  const page = Number(params.page ?? 1);
-  const limit = Number(params.limit ?? 10);
+  const page = angka(params.page, 1);
+  const limit = angka(params.limit, 10);
   const offset = (page - 1) * limit;
 
   const filterMonth =
@@ -40,15 +49,8 @@ export default async function PemasukanPage({
     typeof params.wallet === "string" && Number.isInteger(Number(params.wallet))
       ? Number(params.wallet)
       : null;
-  const diWallet =
-    filterWallet !== null ? eq(pemasukan.walletId, filterWallet) : undefined;
 
-  const now = new Date();
-  const kini = bagianWIB(now);
-  const startOfMonth = waktuWIB(kini.tahun, kini.bulan);
-  const startOfNextMonth = waktuWIB(kini.tahun, kini.bulan + 1);
-
-  // Build filter date range for selected month/year
+  const kini = bagianWIB(new Date());
   const { dateFrom, dateTo } = getDateRange(filterMonth, filterYear);
 
   const baseWhere = and(
@@ -58,104 +60,128 @@ export default async function PemasukanPage({
       : undefined,
     dateFrom ? gte(pemasukan.createdAt, dateFrom) : undefined,
     dateTo ? lt(pemasukan.createdAt, dateTo) : undefined,
-    diWallet,
+    filterWallet !== null ? eq(pemasukan.walletId, filterWallet) : undefined,
   );
+  const total = sql<string>`COALESCE(SUM(${pemasukan.nominal}), 0)`;
 
-  const [dataPemasukan, countResult, allTimeResult, monthResult, wallets] =
-    await Promise.all([
-      db.query.pemasukan.findMany({
-        where: baseWhere,
-        with: { wallet: { columns: { nama: true } } },
-        orderBy: (p, { desc }) => desc(p.createdAt),
-        limit,
-        offset,
-      }),
+  const [rows, ringkasan, bulanIni, wallets] = await Promise.all([
+    db.query.pemasukan.findMany({
+      where: baseWhere,
+      with: { wallet: { columns: { nama: true } } },
+      orderBy: (p, { desc }) => desc(p.createdAt),
+      limit,
+      offset,
+    }),
 
-      db
-        .select({ count: sql<number>`count(*)` })
-        .from(pemasukan)
-        .where(baseWhere),
+    db
+      .select({ total, count: sql<number>`count(*)` })
+      .from(pemasukan)
+      .where(baseWhere),
 
-      db
-        .select({
-          total: sql<string>`COALESCE(SUM(${pemasukan.nominal}), 0)`,
-        })
-        .from(pemasukan)
-        .where(and(eq(pemasukan.userId, session.user.id), diWallet)),
-
-      db
-        .select({
-          total: sql<string>`COALESCE(SUM(${pemasukan.nominal}), 0)`,
-        })
-        .from(pemasukan)
-        .where(
-          and(
-            eq(pemasukan.userId, session.user.id),
-            gte(pemasukan.createdAt, startOfMonth),
-            lt(pemasukan.createdAt, startOfNextMonth),
-            diWallet,
-          ),
+    db
+      .select({ total })
+      .from(pemasukan)
+      .where(
+        and(
+          eq(pemasukan.userId, session.user.id),
+          gte(pemasukan.createdAt, waktuWIB(kini.tahun, kini.bulan)),
+          lt(pemasukan.createdAt, waktuWIB(kini.tahun, kini.bulan + 1)),
         ),
+      ),
 
-      getWallets(session.user.id, { termasukArsip: true }),
-    ]);
+    getWallets(session.user.id, { termasukArsip: true }),
+  ]);
+
+  // Total harian dihitung dari seluruh hari yang tampil, karena satu hari bisa
+  // terpotong pagination
+  const totalPerHari: Record<string, number> = {};
+  if (rows.length > 0) {
+    const awal = new Date(
+      `${kunciHari(rows[rows.length - 1].createdAt)}T00:00:00+07:00`,
+    );
+    const akhir = new Date(`${kunciHari(rows[0].createdAt)}T00:00:00+07:00`);
+    akhir.setUTCDate(akhir.getUTCDate() + 1);
+
+    const sehari = await db
+      .select({ nominal: pemasukan.nominal, createdAt: pemasukan.createdAt })
+      .from(pemasukan)
+      .where(
+        and(
+          baseWhere,
+          gte(pemasukan.createdAt, awal),
+          lt(pemasukan.createdAt, akhir),
+        ),
+      );
+    for (const t of sehari) {
+      const k = kunciHari(t.createdAt);
+      totalPerHari[k] = (totalPerHari[k] ?? 0) + Number(t.nominal);
+    }
+  }
 
   // Filter memakai semua wallet (termasuk arsip); form hanya boleh memilih wallet aktif
   const walletAktif = wallets.filter((w) => w.archivedAt === null);
 
-  const totalItems = Number(countResult[0].count);
-  const totalPages = Math.ceil(totalItems / limit);
+  const jumlah = Number(ringkasan[0].count);
+  const totalPages = Math.ceil(jumlah / limit);
+  const terfilter = Boolean(searchQuery || dateFrom || filterWallet !== null);
 
-  const filteredTotal = dateFrom
-    ? await db
-        .select({ total: sql<string>`COALESCE(SUM(${pemasukan.nominal}), 0)` })
-        .from(pemasukan)
-        .where(baseWhere)
-        .then((r) => r[0].total)
-    : null;
+  const data = rows.map((item) => ({
+    id: item.id,
+    nama: item.namaPemasukan,
+    kategori: item.kategori,
+    nominal: item.nominal,
+    wallet: item.wallet?.nama ?? null,
+    createdAt: item.createdAt,
+    aksi: (
+      <>
+        <ButtonEditPemasukan
+          data={{
+            id: item.id,
+            nama_pemasukan: item.namaPemasukan,
+            nominal: Number(item.nominal),
+            kategori: item.kategori,
+            wallet_id: item.walletId,
+          }}
+          wallets={walletAktif}
+        />
+        <ButtonDeletePemasukan pemasukan_id={item.id} />
+      </>
+    ),
+  }));
 
   return (
     <PageShell>
-        <PageHeader title="Pemasukan" description="Semua catatan pemasukan kamu">
-          <ExportButton
-            type="pemasukan"
-            month={filterMonth ?? undefined}
-            year={filterYear ?? undefined}
-            wallet={filterWallet ?? undefined}
-          />
-          <ButtonAddNewPemasukan wallets={walletAktif} />
-        </PageHeader>
-        <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-          <SearchBar />
-          <MonthFilter />
-          <WalletFilter wallets={wallets} />
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <StatCard
-            label="Total pemasukan sepanjang waktu"
-            value={allTimeResult[0].total}
-          />
-          <StatCard
-            label="Total pemasukan bulan ini"
-            value={monthResult[0].total}
-          />
-          {filteredTotal !== null && dateFrom && (
-            <StatCard
-              label="Total hasil filter"
-              value={filteredTotal}
-              tone="masuk"
-              className="sm:col-span-2"
-            />
-          )}
-        </div>
-        <div>
-          <PemasukanTable data={dataPemasukan} wallets={walletAktif} />
-        </div>
-        <div>
-          {dataPemasukan.length > 0 && (
-            <Pagination currentPage={page} totalPages={totalPages} />
-          )}
-        </div>
+      <PageHeader title="Pemasukan" description="Semua catatan pemasukan kamu">
+        <ExportButton
+          type="pemasukan"
+          month={filterMonth ?? undefined}
+          year={filterYear ?? undefined}
+          wallet={filterWallet ?? undefined}
+        />
+        <ButtonAddNewPemasukan wallets={walletAktif} />
+      </PageHeader>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <SearchBar />
+        <MonthFilter />
+        <WalletFilter wallets={wallets} />
+      </div>
+      <TransactionSummary
+        jenis="pemasukan"
+        terfilter={terfilter}
+        total={ringkasan[0].total}
+        jumlah={jumlah}
+        bulanIni={bulanIni[0].total}
+      />
+      {/* Halaman di luar jangkauan juga dianggap terfilter supaya ada jalan kembali */}
+      <TransactionList
+        jenis="pemasukan"
+        data={data}
+        totalPerHari={totalPerHari}
+        terfilter={terfilter || page > 1}
+      />
+      {totalPages > 1 && rows.length > 0 && (
+        <Pagination currentPage={page} totalPages={totalPages} />
+      )}
     </PageShell>
   );
 }

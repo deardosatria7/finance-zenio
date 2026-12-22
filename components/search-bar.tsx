@@ -5,54 +5,66 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
 
-interface searchBarProps {
-  withPagination?: boolean;
-}
-
-export function SearchBar({ withPagination = true }: searchBarProps) {
+export function SearchBar() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [search, setSearch] = useState("");
+  const aktif = searchParams.get("search") ?? "";
+  const [search, setSearch] = useState(aktif);
+  const [terakhir, setTerakhir] = useState(aktif);
   const [isPending, startTransition] = useTransition();
 
-  const handleSearch = () => {
-    const trimmed = search.trim();
+  // Ikuti URL kalau berubah dari luar, mis. "Reset filter" atau tombol back
+  if (aktif !== terakhir) {
+    setTerakhir(aktif);
+    setSearch(aktif);
+  }
 
-    if (!trimmed) {
-      toast.error("Masukkan sesuatu di kolom pencarian!", {
-        description: "Kolom pencarian tidak boleh kosong.",
-        duration: 3000,
-      });
-      return;
-    }
-
+  // Kata kosong berarti hapus pencarian; halaman selalu kembali ke 1
+  const cari = (kata: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("search", trimmed);
+    if (kata.trim()) params.set("search", kata.trim());
+    else params.delete("search");
+    params.delete("page");
     startTransition(() => {
       router.push(`?${params.toString()}`);
     });
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      handleSearch();
-    }
-  };
-
   return (
-    <div className="flex w-full max-w-md items-center space-x-2">
+    <div className="flex w-full max-w-md items-center gap-2">
       <Input
+        aria-label="Cari nama transaksi"
         placeholder="Cari nama transaksi..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(e) => e.key === "Enter" && cari(search)}
         disabled={isPending}
         className="bg-card text-sm"
       />
-      <Button type="button" aria-label="Cari" onClick={handleSearch} disabled={isPending}>
-        <Search className="h-4 w-4" />
+      {aktif && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Hapus pencarian"
+          onClick={() => {
+            setSearch("");
+            cari("");
+          }}
+          disabled={isPending}
+        >
+          <X />
+        </Button>
+      )}
+      <Button
+        type="button"
+        size="icon"
+        aria-label="Cari"
+        onClick={() => cari(search)}
+        disabled={isPending}
+      >
+        <Search />
       </Button>
     </div>
   );
