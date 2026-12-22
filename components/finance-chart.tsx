@@ -7,13 +7,10 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatRupiah } from "@/lib/utils";
 
 interface MonthlyData {
   bulan: string;
@@ -21,31 +18,25 @@ interface MonthlyData {
   pengeluaran: number;
 }
 
-interface CategoryData {
-  name: string;
-  value: number;
-}
-
-interface FinanceChartProps {
-  monthlyData: MonthlyData[];
-  categoryData: CategoryData[];
-}
-
-const PIE_COLORS = [
-  "#6366f1",
-  "#f59e0b",
-  "#10b981",
-  "#ef4444",
-  "#3b82f6",
-  "#8b5cf6",
-  "#ec4899",
-  "#14b8a6",
-];
+const SERI = [
+  { key: "pemasukan", nama: "Pemasukan", warna: "var(--income)" },
+  { key: "pengeluaran", nama: "Pengeluaran", warna: "var(--expense)" },
+] as const;
 
 function formatRupiahShort(value: number) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}jt`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}rb`;
-  return String(value);
+  return new Intl.NumberFormat("id-ID", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+function Penanda({ warna }: { warna: string }) {
+  return (
+    <span
+      className="inline-block h-2.5 w-2.5 rounded-sm"
+      style={{ background: warna }}
+    />
+  );
 }
 
 const CustomTooltip = ({
@@ -59,103 +50,99 @@ const CustomTooltip = ({
 }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-background border rounded-lg p-3 shadow-lg text-sm">
-      <p className="font-semibold mb-1">{label}</p>
+    <div className="rounded-lg border bg-popover p-3 text-sm shadow-lg">
+      <p className="mb-1 font-semibold">{label}</p>
       {payload.map((p) => (
-        <p key={p.name} style={{ color: p.color }}>
-          {p.name}: Rp {p.value.toLocaleString("id-ID")}
+        <p key={p.name} className="flex items-center gap-2">
+          <Penanda warna={p.color} />
+          {p.name}: {formatRupiah(p.value)}
         </p>
       ))}
     </div>
   );
 };
 
-const PieTooltip = ({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: { name: string; value: number }[];
-}) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-background border rounded-lg p-3 shadow-lg text-sm">
-      <p className="font-semibold">{payload[0].name}</p>
-      <p>Rp {payload[0].value.toLocaleString("id-ID")}</p>
-    </div>
-  );
-};
-
 export default function FinanceChart({
   monthlyData,
-  categoryData,
-}: FinanceChartProps) {
+}: {
+  monthlyData: MonthlyData[];
+}) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      {/* Bar chart — income vs expense per month */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold">
-            Pemasukan vs Pengeluaran (6 Bulan)
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={monthlyData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="bulan" tick={{ fontSize: 12 }} />
-              <YAxis tickFormatter={formatRupiahShort} tick={{ fontSize: 11 }} width={48} />
-              <Tooltip content={<CustomTooltip />} />
-              <Legend />
-              <Bar dataKey="pemasukan" name="Pemasukan" fill="var(--income)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="pengeluaran" name="Pengeluaran" fill="var(--expense)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">6 bulan terakhir</CardTitle>
+        <div className="flex gap-4 text-sm text-muted-foreground">
+          {SERI.map((s) => (
+            <span key={s.key} className="flex items-center gap-2">
+              <Penanda warna={s.warna} />
+              {s.nama}
+            </span>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent>
+        <ResponsiveContainer width="100%" height={260}>
+          <BarChart data={monthlyData} barGap={2}>
+            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <XAxis
+              dataKey="bulan"
+              tickLine={false}
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+            />
+            <YAxis
+              tickFormatter={formatRupiahShort}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              width={52}
+            />
+            <Tooltip
+              content={<CustomTooltip />}
+              cursor={{ fill: "var(--muted)" }}
+            />
+            {SERI.map((s) => (
+              <Bar
+                key={s.key}
+                dataKey={s.key}
+                name={s.nama}
+                fill={s.warna}
+                maxBarSize={24}
+                radius={[4, 4, 0, 0]}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
 
-      {/* Pie chart — expense by category */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold">
-            Pengeluaran per Kategori
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {categoryData.length === 0 ? (
-            <div className="flex items-center justify-center h-[260px] text-muted-foreground text-sm">
-              Belum ada data pengeluaran
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height={260}>
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={3}
-                  dataKey="value"
-                >
-                  {categoryData.map((_, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={PIE_COLORS[index % PIE_COLORS.length]}
-                    />
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer text-muted-foreground">
+            Lihat angkanya
+          </summary>
+          <table className="mt-2 w-full">
+            <thead className="text-muted-foreground">
+              <tr>
+                <th className="text-left font-normal">Bulan</th>
+                {SERI.map((s) => (
+                  <th key={s.key} className="text-right font-normal">
+                    {s.nama}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {monthlyData.map((m) => (
+                <tr key={m.bulan} className="border-t">
+                  <td className="py-1">{m.bulan}</td>
+                  {SERI.map((s) => (
+                    <td key={s.key} className="text-right">
+                      {formatRupiah(m[s.key])}
+                    </td>
                   ))}
-                </Pie>
-                <Tooltip content={<PieTooltip />} />
-                <Legend
-                  formatter={(value) => (
-                    <span className="text-xs">{value}</span>
-                  )}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </CardContent>
+    </Card>
   );
 }

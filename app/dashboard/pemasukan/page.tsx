@@ -7,6 +7,7 @@ import PemasukanTable from "./components/pemasukan-table";
 import { PageHeader, PageShell } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { getDateRange } from "@/lib/utils";
+import { bagianWIB, waktuWIB } from "@/lib/periode";
 import { ButtonAddNewPemasukan } from "./components/add-new-pemasukan";
 import Pagination from "@/components/pagination";
 import MonthFilter from "@/components/month-filter";
@@ -43,8 +44,9 @@ export default async function PemasukanPage({
     filterWallet !== null ? eq(pemasukan.walletId, filterWallet) : undefined;
 
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const kini = bagianWIB(now);
+  const startOfMonth = waktuWIB(kini.tahun, kini.bulan);
+  const startOfNextMonth = waktuWIB(kini.tahun, kini.bulan + 1);
 
   // Build filter date range for selected month/year
   const { dateFrom, dateTo } = getDateRange(filterMonth, filterYear);

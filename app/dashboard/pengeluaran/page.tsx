@@ -6,6 +6,7 @@ import { and, eq, ilike, gte, lt, sql } from "drizzle-orm";
 import { PageHeader, PageShell } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { getDateRange } from "@/lib/utils";
+import { bagianWIB, waktuWIB } from "@/lib/periode";
 import Pagination from "@/components/pagination";
 import PengeluaranTable from "./components/pengeluaran-table";
 import { ButtonAddNewPengeluaran } from "./components/add-new-pengeluaran";
@@ -22,8 +23,9 @@ export default async function PengeluaranPage({
   const session = await getUserSessionSSR();
   const params = await searchParams;
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const kini = bagianWIB(now);
+  const startOfMonth = waktuWIB(kini.tahun, kini.bulan);
+  const startOfNextMonth = waktuWIB(kini.tahun, kini.bulan + 1);
 
   const searchQuery =
     typeof params.search === "string" ? params.search.trim() : "";

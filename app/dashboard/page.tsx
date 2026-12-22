@@ -1,260 +1,275 @@
+import { eq } from "drizzle-orm";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+
+import { CategoryBreakdown } from "@/components/category-breakdown";
+import { EmptyState } from "@/components/empty-state";
+import FinanceChart from "@/components/finance-chart";
+import { MonthStepper } from "@/components/month-stepper";
 import { PageHeader, PageShell } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
-import { EmptyState } from "@/components/empty-state";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/db";
 import { pemasukan, pengeluaran } from "@/db/schema";
+import {
+  bacaBulan,
+  bagianWIB,
+  daftarBulan,
+  geserBulan,
+  kunciBulan,
+  namaBulan,
+  rentangPeriode,
+} from "@/lib/periode";
 import { getUserSessionSSR } from "@/lib/session";
-import type { Pemasukan, Pengeluaran } from "@/lib/types";
-import { and, eq, gte, lt } from "drizzle-orm";
+import { formatDate, formatRupiah } from "@/lib/utils";
+import { getSaldoPerWallet } from "@/lib/wallets";
 import { ButtonAddNewPemasukan } from "./pemasukan/components/add-new-pemasukan";
 import { ButtonAddNewPengeluaran } from "./pengeluaran/components/add-new-pengeluaran";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowUpRight, ArrowDownRight } from "lucide-react";
-import Link from "next/link";
-import { formatRupiah, formatDate } from "@/lib/utils";
-import FinanceChart from "@/components/finance-chart";
-import { getSaldoPerWallet } from "@/lib/wallets";
 
-const MONTH_LABELS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agt",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
+type Transaksi = {
+  id: number;
+  nama: string;
+  kategori: string;
+  nominal: string;
+  createdAt: Date;
+};
 
-export default async function DashboardPage() {
+function jumlah(data: Transaksi[]) {
+  return data.reduce((s, t) => s + Number(t.nominal), 0);
+}
+
+function antara(data: Transaksi[], dari: Date, sampai: Date) {
+  return data.filter((t) => t.createdAt >= dari && t.createdAt < sampai);
+}
+
+function banding(kini: number, lalu: number, labelLalu: string) {
+  if (lalu === 0) return `Belum ada pembanding di ${labelLalu}`;
+  const p = Math.round(((kini - lalu) / lalu) * 100);
+  if (p === 0) return `Hampir sama dengan ${labelLalu}`;
+  return `${p > 0 ? "Naik" : "Turun"} ${Math.abs(p)}% dari ${labelLalu}`;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const session = await getUserSessionSSR();
-  const saldoWallet = await getSaldoPerWallet(session.user.id);
+  const params = await searchParams;
+  const pilih = bacaBulan(params.bulan);
+  const periode = rentangPeriode(pilih);
+  const label = namaBulan(pilih);
+
+  const [saldoWallet, barisMasuk, barisKeluar] = await Promise.all([
+    getSaldoPerWallet(session.user.id),
+    db.select().from(pemasukan).where(eq(pemasukan.userId, session.user.id)),
+    db
+      .select()
+      .from(pengeluaran)
+      .where(eq(pengeluaran.userId, session.user.id)),
+  ]);
+  const semuaMasuk = barisMasuk.map((t) => ({ ...t, nama: t.namaPemasukan }));
+  const semuaKeluar = barisKeluar.map((t) => ({
+    ...t,
+    nama: t.namaPengeluaran,
+  }));
   const walletAktif = saldoWallet.filter((w) => w.archivedAt === null);
-  let pengeluaranAll: Pengeluaran[] = [];
-  let pemasukanAll: Pemasukan[] = [];
 
-  pengeluaranAll = await db
-    .select()
-    .from(pengeluaran)
-    .where(eq(pengeluaran.userId, session.user.id));
+  // Saldo adalah posisi sekarang, tidak ikut bulan yang dipilih. Saldo awal wallet
+  // arsip ikut dihitung, sama seperti getSaldo()
+  const saldo =
+    saldoWallet.reduce((s, w) => s + w.saldoAwal, 0) +
+    jumlah(semuaMasuk) -
+    jumlah(semuaKeluar);
 
-  pemasukanAll = await db
-    .select()
-    .from(pemasukan)
-    .where(eq(pemasukan.userId, session.user.id));
+  const masukBulanIni = antara(semuaMasuk, periode.dari, periode.sampai);
+  const keluarBulanIni = antara(semuaKeluar, periode.dari, periode.sampai);
+  const totalMasuk = jumlah(masukBulanIni);
+  const totalKeluar = jumlah(keluarBulanIni);
+  const selisih = totalMasuk - totalKeluar;
 
-  const totalPemasukan = pemasukanAll.reduce(
-    (sum, item) => sum + Number.parseFloat(item.nominal),
-    0,
-  );
-  const totalPengeluaran = pengeluaranAll.reduce(
-    (sum, item) => sum + Number.parseFloat(item.nominal),
-    0,
-  );
-  // Saldo awal semua wallet (termasuk arsip) ikut dihitung, sama seperti getSaldo()
-  const totalSaldoAwal = saldoWallet.reduce((sum, w) => sum + w.saldoAwal, 0);
-  const saldo = totalSaldoAwal + totalPemasukan - totalPengeluaran;
-
-  const recentPemasukan = [...pemasukanAll]
-    .sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    )
-    .slice(0, 5);
-  const recentPengeluaran = [...pengeluaranAll]
-    .sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    )
-    .slice(0, 5);
-
-  // Build monthly data for last 6 months
-  const now = new Date();
   const monthlyData = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-    const nextD = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-
-    const masuk = pemasukanAll
-      .filter((p) => {
-        const t = new Date(p.createdAt);
-        return t >= d && t < nextD;
-      })
-      .reduce((s, p) => s + Number(p.nominal), 0);
-
-    const keluar = pengeluaranAll
-      .filter((p) => {
-        const t = new Date(p.createdAt);
-        return t >= d && t < nextD;
-      })
-      .reduce((s, p) => s + Number(p.nominal), 0);
-
+    const bulan = geserBulan(pilih, i - 5);
+    const diBulanIni = (t: Transaksi) =>
+      kunciBulan(bagianWIB(t.createdAt)) === kunciBulan(bulan);
     return {
-      bulan: MONTH_LABELS[d.getMonth()],
-      pemasukan: masuk,
-      pengeluaran: keluar,
+      bulan: namaBulan(bulan, "short"),
+      pemasukan: jumlah(semuaMasuk.filter(diBulanIni)),
+      pengeluaran: jumlah(semuaKeluar.filter(diBulanIni)),
     };
   });
 
-  // Category breakdown for pengeluaran
-  const categoryMap: Record<string, number> = {};
-  for (const p of pengeluaranAll) {
-    const k = p.kategori || "Lainnya";
-    categoryMap[k] = (categoryMap[k] ?? 0) + Number(p.nominal);
+  const perKategori: Record<string, number> = {};
+  for (const t of keluarBulanIni) {
+    const k = t.kategori || "Lainnya";
+    perKategori[k] = (perKategori[k] ?? 0) + Number(t.nominal);
   }
-  const categoryData = Object.entries(categoryMap)
+  const categoryData = Object.entries(perKategori)
     .map(([name, value]) => ({ name, value }))
     .sort((a, b) => b.value - a.value);
 
+  const tertua = [...semuaMasuk, ...semuaKeluar].reduce(
+    (min, t) => (t.createdAt < min ? t.createdAt : min),
+    new Date(),
+  );
+
+  const query = `month=${pilih.bulan}&year=${pilih.tahun}`;
+
   return (
     <PageShell>
-        <PageHeader
-          title="Ringkasan"
-          description={`Halo, ${session.user.name}. Ini kondisi keuangan kamu.`}
+      <PageHeader
+        title="Ringkasan"
+        description={`Halo, ${session.user.name}. Ini kondisi keuangan kamu.`}
+      >
+        <MonthStepper
+          pilih={pilih}
+          berjalan={periode.berjalan}
+          daftar={daftarBulan(tertua, pilih)}
         />
+      </PageHeader>
 
-        <div className="grid gap-3 md:grid-cols-3">
-          <StatCard label="Saldo saat ini" value={saldo} />
-          <StatCard
-            label="Total pemasukan"
-            value={totalPemasukan}
-            tone="masuk"
-            hint={`${pemasukanAll.length} transaksi sepanjang waktu`}
-            href="/dashboard/pemasukan"
-          />
-          <StatCard
-            label="Total pengeluaran"
-            value={totalPengeluaran}
-            tone="keluar"
-            hint={`${pengeluaranAll.length} transaksi sepanjang waktu`}
-            href="/dashboard/pengeluaran"
-          />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label={`Pemasukan ${label}`}
+          value={totalMasuk}
+          tone="masuk"
+          hint={banding(
+            totalMasuk,
+            jumlah(antara(semuaMasuk, periode.dariLalu, periode.sampaiLalu)),
+            periode.labelLalu,
+          )}
+          href={`/dashboard/pemasukan?${query}`}
+        />
+        <StatCard
+          label={`Pengeluaran ${label}`}
+          value={totalKeluar}
+          tone="keluar"
+          hint={banding(
+            totalKeluar,
+            jumlah(antara(semuaKeluar, periode.dariLalu, periode.sampaiLalu)),
+            periode.labelLalu,
+          )}
+          href={`/dashboard/pengeluaran?${query}`}
+        />
+        <StatCard
+          label={selisih < 0 ? "Tekor" : "Sisa"}
+          value={selisih}
+          hint={
+            selisih < 0
+              ? "Pengeluaran lebih besar dari pemasukan"
+              : "Pemasukan dikurangi pengeluaran"
+          }
+        />
+        <StatCard
+          label="Saldo saat ini"
+          value={saldo}
+          hint="Semua wallet, tidak tergantung bulan"
+          href="/dashboard/wallet"
+        />
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <CategoryBreakdown
+          data={categoryData}
+          periode={label}
+          href={`/dashboard/pengeluaran?${query}`}
+        />
+        <FinanceChart monthlyData={monthlyData} />
+      </div>
+
+      <div>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Saldo per wallet</h2>
+          <Link
+            href="/dashboard/wallet"
+            className="text-sm text-primary hover:underline"
+          >
+            Kelola wallet
+          </Link>
         </div>
-
-        {/* Saldo per wallet */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold">Saldo per Wallet</h2>
-            <Link
-              href="/dashboard/wallet"
-              className="text-sm text-muted-foreground hover:underline"
-            >
-              Kelola wallet
-            </Link>
-          </div>
-          <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
-            {walletAktif.map((w) => (
-              <Card key={w.id}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    {w.nama}
-                    {w.isDefault && " (default)"}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div
-                    className={`text-xl font-bold ${
-                      w.saldo < 0 ? "text-expense" : ""
-                    }`}
-                  >
-                    {formatRupiah(w.saldo)}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {walletAktif.map((w) => (
+            <StatCard
+              key={w.id}
+              label={w.isDefault ? `${w.nama} (default)` : w.nama}
+              value={w.saldo}
+            />
+          ))}
         </div>
+      </div>
 
-        {/* Charts */}
-        <div>
-          <FinanceChart monthlyData={monthlyData} categoryData={categoryData} />
-        </div>
-
-        {/* Recent Transactions */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg font-semibold">
-                Pemasukan Terbaru
-              </CardTitle>
-              <ButtonAddNewPemasukan small_ver={true} wallets={walletAktif} />
-            </CardHeader>
-            <CardContent>
-              {recentPemasukan.length > 0 ? (
-                <div className="space-y-3">
-                  {recentPemasukan.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">
-                          {item.namaPemasukan}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.kategori} · {formatDate(item.createdAt)}
-                        </p>
-                      </div>
-                      <div className="text-right ml-4">
-                        <p className="font-semibold text-income">
-                          +{formatRupiah(item.nominal)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState
-                  icon={ArrowUpRight}
-                  title="Belum ada data pemasukan"
-                />
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg font-semibold">
-                Pengeluaran Terbaru
-              </CardTitle>
-              <ButtonAddNewPengeluaran small_ver={true} wallets={walletAktif} />
-            </CardHeader>
-            <CardContent>
-              {recentPengeluaran.length > 0 ? (
-                <div className="space-y-3">
-                  {recentPengeluaran.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">
-                          {item.namaPengeluaran}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.kategori} · {formatDate(item.createdAt)}
-                        </p>
-                      </div>
-                      <div className="text-right ml-4">
-                        <p className="font-semibold text-expense">
-                          -{formatRupiah(item.nominal)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState
-                  icon={ArrowDownRight}
-                  title="Belum ada data pengeluaran"
-                />
-              )}
-            </CardContent>
-          </Card>
-        </div>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <DaftarTransaksi
+          jenis="pemasukan"
+          data={masukBulanIni}
+          periode={label}
+          aksi={<ButtonAddNewPemasukan small_ver wallets={walletAktif} />}
+        />
+        <DaftarTransaksi
+          jenis="pengeluaran"
+          data={keluarBulanIni}
+          periode={label}
+          aksi={<ButtonAddNewPengeluaran small_ver wallets={walletAktif} />}
+        />
+      </div>
     </PageShell>
+  );
+}
+
+function DaftarTransaksi({
+  jenis,
+  data,
+  periode,
+  aksi,
+}: {
+  jenis: "pemasukan" | "pengeluaran";
+  data: Transaksi[];
+  periode: string;
+  aksi: React.ReactNode;
+}) {
+  const masuk = jenis === "pemasukan";
+  const terbaru = [...data]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, 5);
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-lg">
+          {masuk ? "Pemasukan" : "Pengeluaran"} terbaru
+        </CardTitle>
+        {aksi}
+      </CardHeader>
+      <CardContent>
+        {terbaru.length === 0 ? (
+          <EmptyState
+            icon={masuk ? ArrowUpRight : ArrowDownRight}
+            title={`Belum ada ${jenis} di ${periode}`}
+          />
+        ) : (
+          <ul className="divide-y">
+            {terbaru.map((t) => (
+              <li
+                key={t.id}
+                className="flex items-center justify-between gap-4 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{t.nama}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t.kategori} · {formatDate(t.createdAt)}
+                  </p>
+                </div>
+                <p
+                  className={`font-semibold whitespace-nowrap ${masuk ? "text-income" : "text-expense"}`}
+                >
+                  {masuk ? "+" : "-"}
+                  {formatRupiah(t.nominal)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }
