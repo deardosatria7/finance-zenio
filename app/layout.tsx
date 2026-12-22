@@ -20,14 +20,13 @@ export const metadata: Metadata = {
     template: "%s | Finance Zenio",
   },
   description:
-    "Finance Zenio adalah aplikasi pencatatan keuangan pribadi yang mudah digunakan. Catat pemasukan dan pengeluaran, pantau saldo, dan kelola anggaran harianmu dengan cepat.",
+    "Finance Zenio adalah aplikasi pencatatan keuangan pribadi yang mudah digunakan. Catat pemasukan dan pengeluaran lewat web atau WhatsApp, pantau saldo, dan lihat ringkasan bulananmu.",
   keywords: [
     "aplikasi keuangan",
     "catat keuangan",
     "pencatatan pemasukan pengeluaran",
     "finance tracker",
     "manajemen keuangan pribadi",
-    "anggaran harian",
     "zenio",
   ],
   authors: [{ name: "Zenio" }],
@@ -39,7 +38,7 @@ export const metadata: Metadata = {
     siteName: "Finance Zenio",
     title: "Finance Zenio – Catat Keuangan Pribadi",
     description:
-      "Catat pemasukan dan pengeluaran dengan mudah. Pantau saldo dan kelola anggaran harianmu bersama Finance Zenio.",
+      "Catat pemasukan dan pengeluaran dengan mudah. Pantau saldo dan ringkasan bulananmu bersama Finance Zenio.",
     images: [
       {
         url: "/og-image.webp",
@@ -53,7 +52,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Finance Zenio – Catat Keuangan Pribadi",
     description:
-      "Catat pemasukan dan pengeluaran dengan mudah. Pantau saldo dan kelola anggaran harianmu bersama Finance Zenio.",
+      "Catat pemasukan dan pengeluaran dengan mudah. Pantau saldo dan ringkasan bulananmu bersama Finance Zenio.",
     images: ["/og-image.png"],
   },
   robots: {

@@ -3,10 +3,10 @@
 import { authClient } from "@/lib/auth-client";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Wallet } from "lucide-react";
 
 export function LoginForm() {
-  const router = useRouter();
   const [loadingStates, setLoadingStates] = useState({
     loggingIn: false,
   });
@@ -31,8 +31,11 @@ export function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="w-full max-w-sm rounded-xl border bg-card p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
+      <div className="w-full max-w-sm rounded-2xl border bg-card p-8 shadow-sm">
+        <span className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+          <Wallet className="h-6 w-6" />
+        </span>
         <h1 className="text-xl font-bold tracking-tight text-center mb-2">
           Masuk ke Finance Zenio
         </h1>
@@ -56,6 +59,14 @@ export function LoginForm() {
           )}
         </button>
       </div>
+
+      <Link
+        href="/"
+        className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Kembali ke beranda
+      </Link>
     </div>
   );
 }

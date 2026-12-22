@@ -11,8 +11,6 @@ export default async function AuthPage() {
   }
 
   return (
-    <div className="p-2">
-      <LoginForm />
-    </div>
+    <LoginForm />
   );
 }
