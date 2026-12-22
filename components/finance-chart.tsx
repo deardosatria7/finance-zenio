@@ -107,8 +107,8 @@ export default function FinanceChart({
               <YAxis tickFormatter={formatRupiahShort} tick={{ fontSize: 11 }} width={48} />
               <Tooltip content={<CustomTooltip />} />
               <Legend />
-              <Bar dataKey="pemasukan" name="Pemasukan" fill="#10b981" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="pengeluaran" name="Pengeluaran" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="pemasukan" name="Pemasukan" fill="var(--income)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="pengeluaran" name="Pengeluaran" fill="var(--expense)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>

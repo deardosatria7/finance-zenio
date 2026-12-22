@@ -17,7 +17,7 @@ export function LoginForm() {
       {
         onRequest: () => {
           setLoadingStates((prev) => ({ ...prev, loggingIn: true }));
-          toast.info("Logging you in...");
+          toast.info("Sedang masuk...");
         },
         onSuccess: () => {
           // DO NOTHING
@@ -31,27 +31,27 @@ export function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-900">
-      <div className="w-full max-w-sm rounded-xl p-6 shadow bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">
-        <h1 className="text-xl font-semibold text-center mb-2 text-neutral-900 dark:text-neutral-100">
-          Sign In
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="w-full max-w-sm rounded-xl border bg-card p-8">
+        <h1 className="text-xl font-bold tracking-tight text-center mb-2">
+          Masuk ke Finance Zenio
         </h1>
 
-        <p className="text-sm text-center mb-6 text-neutral-500 dark:text-neutral-400">
-          Masuk menggunakan akun Google
+        <p className="text-sm text-center mb-6 text-muted-foreground">
+          Gunakan akun Google kamu untuk melanjutkan
         </p>
 
         <button
           onClick={handleSignInGoogle}
           disabled={loadingStates.loggingIn}
-          className="w-full flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-700 text-neutral-800 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium border bg-background hover:bg-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loadingStates.loggingIn ? (
-            "Signing in..."
+            "Sedang masuk..."
           ) : (
             <>
               <GoogleIcon />
-              Continue with Google
+              Lanjutkan dengan Google
             </>
           )}
         </button>

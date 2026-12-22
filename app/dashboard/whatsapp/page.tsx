@@ -1,8 +1,7 @@
-import BackButton from "@/components/back-button";
+import { PageHeader, PageShell } from "@/components/page-header";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -26,23 +25,22 @@ export default async function WhatsappPage() {
   const link = await getLinkByUser(session.user.id);
 
   return (
-    <div className="mt-2 p-4 flex flex-col gap-4 max-w-2xl">
-      <BackButton className="w-fit" />
+    <PageShell>
+      <PageHeader
+        title="WhatsApp"
+        description="Catat pemasukan dan pengeluaran, atau cek saldo, lewat chat"
+      />
 
-      <Card>
+      <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle>Bot WhatsApp</CardTitle>
-          <CardDescription>
-            Catat pemasukan dan pengeluaran, atau cek saldo, lewat chat
-            WhatsApp.
-          </CardDescription>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-4">
           <p className="text-sm">
             Status:{" "}
             {link ? (
-              <span className="font-medium text-emerald-600 dark:text-emerald-400">
+              <span className="font-medium text-income">
                 Terhubung sejak {formatDate(link.createdAt)}
               </span>
             ) : (
@@ -66,6 +64,6 @@ export default async function WhatsappPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   );
 }

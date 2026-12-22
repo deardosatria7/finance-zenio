@@ -63,17 +63,17 @@ export function ButtonAddNewPemasukan({
       {small_ver ? (
         <Button
           onClick={() => setOpen(true)}
-          variant={"default"}
-          className="bg-green-600 text-white hover:bg-green-400 hover:cursor-pointer"
+          size="icon-sm"
+          aria-label="Tambah pemasukan"
         >
           <Plus className="w-4 h-4" />
         </Button>
       ) : (
         <Button
           onClick={() => setOpen(true)}
-          className="bg-green-600 text-white hover:bg-green-400 hover:cursor-pointer"
         >
-          Tambah baru
+          <Plus />
+          Tambah pemasukan
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -137,7 +137,7 @@ export function AddNewPemasukanForm({
             <FormItem>
               <FormLabel>Nama Pemasukan</FormLabel>
               <FormControl>
-                <Input placeholder="e.g. Gaji bulanan" {...field} />
+                <Input placeholder="Contoh: Gaji bulanan" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -206,7 +206,7 @@ export function AddNewPemasukanForm({
               <FormControl>
                 <Input
                   type="number"
-                  placeholder="Masukan nominal"
+                  placeholder="Masukkan nominal"
                   {...field}
                   onChange={(e) => field.onChange(Number(e.target.value))}
                   onWheel={(e) => e.currentTarget.blur()}

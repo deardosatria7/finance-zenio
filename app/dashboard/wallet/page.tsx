@@ -1,4 +1,5 @@
-import BackButton from "@/components/back-button";
+import { PageHeader, PageShell } from "@/components/page-header";
+import { StatCard } from "@/components/stat-card";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -30,9 +31,8 @@ export default async function WalletPage() {
   const total = wallets.reduce((jumlah, w) => jumlah + w.saldo, 0);
 
   return (
-    <div className="mt-2 p-4 flex flex-col gap-4 max-w-4xl">
-      <div className="flex items-center gap-2">
-        <BackButton className="w-fit" />
+    <PageShell>
+      <PageHeader title="Wallet" description="Saldo tiap dompet dan rekening kamu">
         <WalletFormDialog />
         <TransferFormDialog
           wallets={aktif.map(({ id, nama, isDefault }) => ({
@@ -41,14 +41,9 @@ export default async function WalletPage() {
             isDefault,
           }))}
         />
-      </div>
+      </PageHeader>
 
-      <div className="px-5 py-3 border rounded-xl shadow-lg">
-        <span className="text-sm text-neutral-400">
-          Total saldo semua wallet:
-        </span>{" "}
-        {formatRupiah(total)}
-      </div>
+      <StatCard label="Total saldo semua wallet" value={total} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {aktif.map((w) => (
@@ -73,7 +68,7 @@ export default async function WalletPage() {
         Transfer terakhir
       </h2>
       <TransferList transfers={transfers} />
-    </div>
+    </PageShell>
   );
 }
 
@@ -91,7 +86,7 @@ function KartuWallet({ wallet }: { wallet: SaldoWallet }) {
       </CardHeader>
       <CardContent className="flex flex-wrap items-center justify-between gap-2">
         <span
-          className={`text-xl font-semibold ${wallet.saldo < 0 ? "text-red-600 dark:text-red-400" : ""}`}
+          className={`text-xl font-semibold ${wallet.saldo < 0 ? "text-expense" : ""}`}
         >
           {formatRupiah(wallet.saldo)}
         </span>

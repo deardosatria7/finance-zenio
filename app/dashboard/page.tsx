@@ -1,4 +1,6 @@
-import LogoutButton from "@/components/logout-button";
+import { PageHeader, PageShell } from "@/components/page-header";
+import { StatCard } from "@/components/stat-card";
+import { EmptyState } from "@/components/empty-state";
 import { db } from "@/db";
 import { pemasukan, pengeluaran } from "@/db/schema";
 import { getUserSessionSSR } from "@/lib/session";
@@ -7,7 +9,7 @@ import { and, eq, gte, lt } from "drizzle-orm";
 import { ButtonAddNewPemasukan } from "./pemasukan/components/add-new-pemasukan";
 import { ButtonAddNewPengeluaran } from "./pengeluaran/components/add-new-pengeluaran";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowUpRight, ArrowDownRight, Wallet } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import Link from "next/link";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import FinanceChart from "@/components/finance-chart";
@@ -108,93 +110,32 @@ export default async function DashboardPage() {
     .sort((a, b) => b.value - a.value);
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
-        {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-balance">
-              Dashboard Keuangan
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Selamat datang kembali, {session.user.name}!
-            </p>
-          </div>
-          <LogoutButton />
-        </div>
+    <PageShell>
+        <PageHeader
+          title="Ringkasan"
+          description={`Halo, ${session.user.name}. Ini kondisi keuangan kamu.`}
+        />
 
-        {/* Summary Cards */}
-        <div className="grid gap-4 md:grid-cols-3 mb-8">
-          <Link href="/dashboard/pemasukan" className="block">
-            <Card className="border-emerald-200 dark:border-emerald-900 cursor-pointer hover:shadow-md transition hover:scale-105">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Total Pemasukan
-                </CardTitle>
-                <div className="h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center">
-                  <ArrowUpRight className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                  {formatRupiah(totalPemasukan)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {pemasukanAll.length} transaksi
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/dashboard/pengeluaran" className="block">
-            <Card className="border-rose-200 dark:border-rose-900 cursor-pointer hover:shadow-md transition hover:scale-105">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Total Pengeluaran
-                </CardTitle>
-                <div className="h-10 w-10 rounded-full bg-rose-100 dark:bg-rose-950 flex items-center justify-center">
-                  <ArrowDownRight className="h-5 w-5 text-rose-600 dark:text-rose-400" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-rose-600 dark:text-rose-400">
-                  {formatRupiah(totalPengeluaran)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {pengeluaranAll.length} transaksi
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Card className="border-blue-200 dark:border-blue-900 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Saldo
-              </CardTitle>
-              <div className="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-950 flex items-center justify-center">
-                <Wallet className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div
-                className={`text-2xl font-bold ${
-                  saldo >= 0
-                    ? "text-blue-600 dark:text-blue-400"
-                    : "text-rose-600 dark:text-rose-400"
-                }`}
-              >
-                {formatRupiah(saldo)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Saldo saat ini
-              </p>
-            </CardContent>
-          </Card>
+        <div className="grid gap-3 md:grid-cols-3">
+          <StatCard label="Saldo saat ini" value={saldo} />
+          <StatCard
+            label="Total pemasukan"
+            value={totalPemasukan}
+            tone="masuk"
+            hint={`${pemasukanAll.length} transaksi sepanjang waktu`}
+            href="/dashboard/pemasukan"
+          />
+          <StatCard
+            label="Total pengeluaran"
+            value={totalPengeluaran}
+            tone="keluar"
+            hint={`${pengeluaranAll.length} transaksi sepanjang waktu`}
+            href="/dashboard/pengeluaran"
+          />
         </div>
 
         {/* Saldo per wallet */}
-        <div className="mb-8">
+        <div>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-semibold">Saldo per Wallet</h2>
             <Link
@@ -216,7 +157,7 @@ export default async function DashboardPage() {
                 <CardContent>
                   <div
                     className={`text-xl font-bold ${
-                      w.saldo < 0 ? "text-rose-600 dark:text-rose-400" : ""
+                      w.saldo < 0 ? "text-expense" : ""
                     }`}
                   >
                     {formatRupiah(w.saldo)}
@@ -228,7 +169,7 @@ export default async function DashboardPage() {
         </div>
 
         {/* Charts */}
-        <div className="mb-8">
+        <div>
           <FinanceChart monthlyData={monthlyData} categoryData={categoryData} />
         </div>
 
@@ -258,7 +199,7 @@ export default async function DashboardPage() {
                         </p>
                       </div>
                       <div className="text-right ml-4">
-                        <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        <p className="font-semibold text-income">
                           +{formatRupiah(item.nominal)}
                         </p>
                       </div>
@@ -266,10 +207,10 @@ export default async function DashboardPage() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <ArrowUpRight className="h-12 w-12 mx-auto mb-3 opacity-20" />
-                  <p>Belum ada data pemasukan</p>
-                </div>
+                <EmptyState
+                  icon={ArrowUpRight}
+                  title="Belum ada data pemasukan"
+                />
               )}
             </CardContent>
           </Card>
@@ -298,7 +239,7 @@ export default async function DashboardPage() {
                         </p>
                       </div>
                       <div className="text-right ml-4">
-                        <p className="font-semibold text-rose-600 dark:text-rose-400">
+                        <p className="font-semibold text-expense">
                           -{formatRupiah(item.nominal)}
                         </p>
                       </div>
@@ -306,15 +247,14 @@ export default async function DashboardPage() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <ArrowDownRight className="h-12 w-12 mx-auto mb-3 opacity-20" />
-                  <p>Belum ada data pengeluaran</p>
-                </div>
+                <EmptyState
+                  icon={ArrowDownRight}
+                  title="Belum ada data pengeluaran"
+                />
               )}
             </CardContent>
           </Card>
         </div>
-      </div>
-    </div>
+    </PageShell>
   );
 }

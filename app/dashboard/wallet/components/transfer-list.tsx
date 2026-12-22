@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRight, Trash2 } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Trash2 } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 
 import { DeleteTransfer } from "@/lib/actions/wallets";
 import { formatRupiah } from "@/lib/utils";
@@ -31,11 +32,15 @@ type BarisTransfer = {
 
 export function TransferList({ transfers }: { transfers: BarisTransfer[] }) {
   if (transfers.length === 0) {
-    return <p className="text-sm text-muted-foreground">Belum ada transfer.</p>;
+    return (
+      <div className="rounded-xl border bg-card">
+        <EmptyState icon={ArrowLeftRight} title="Belum ada transfer" />
+      </div>
+    );
   }
 
   return (
-    <ul className="flex flex-col divide-y border rounded-xl">
+    <ul className="flex flex-col divide-y rounded-xl border bg-card">
       {transfers.map((t) => (
         <li key={t.id} className="flex items-center gap-3 px-4 py-3">
           <div className="flex-1 min-w-0">

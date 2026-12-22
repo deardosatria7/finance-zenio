@@ -1,8 +1,11 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
+  BanknoteArrowDown,
   BanknoteArrowUp,
-  HandCoins,
-  Home,
-  Inbox,
+  LayoutDashboard,
   MessageCircle,
   Wallet,
 } from "lucide-react";
@@ -13,83 +16,56 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import SidebarFooterComponent from "../sidebar-footer";
 
-// Menu items.
 const items = [
-  {
-    title: "Home",
-    url: "/",
-    icon: Home,
-  },
-  {
-    title: "Dashboard",
-    url: "/dashboard",
-    icon: Inbox,
-    subtitle: [
-      {
-        title: "Pemasukan",
-        url: "/dashboard/pemasukan",
-        icon: HandCoins,
-      },
-      {
-        title: "Pengeluaran",
-        url: "/dashboard/pengeluaran",
-        icon: BanknoteArrowUp,
-      },
-      {
-        title: "Wallet",
-        url: "/dashboard/wallet",
-        icon: Wallet,
-      },
-    ],
-  },
-  {
-    title: "WhatsApp",
-    url: "/dashboard/whatsapp",
-    icon: MessageCircle,
-  },
+  { title: "Ringkasan", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Pemasukan", url: "/dashboard/pemasukan", icon: BanknoteArrowDown },
+  { title: "Pengeluaran", url: "/dashboard/pengeluaran", icon: BanknoteArrowUp },
+  { title: "Wallet", url: "/dashboard/wallet", icon: Wallet },
+  { title: "WhatsApp", url: "/dashboard/whatsapp", icon: MessageCircle },
 ];
 
 export function AppSidebar() {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+
   return (
     <Sidebar>
+      <SidebarHeader>
+        <Link href="/dashboard" className="flex items-center gap-2 px-2 py-3">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Wallet className="h-4 w-4" />
+          </span>
+          <span className="font-bold tracking-tight">Finance Zenio</span>
+        </Link>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Application</SidebarGroupLabel>
-
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {items.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  {/* MAIN MENU */}
-                  <SidebarMenuButton asChild>
-                    <a href={item.url}>
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.url}
+                    className="h-10 data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+                  >
+                    <Link
+                      href={item.url}
+                      aria-current={pathname === item.url ? "page" : undefined}
+                      onClick={() => setOpenMobile(false)}
+                    >
                       <item.icon />
                       <span>{item.title}</span>
-                    </a>
+                    </Link>
                   </SidebarMenuButton>
-
-                  {/* SUB MENU */}
-                  {item.subtitle && (
-                    <SidebarMenu className="mx-2 mt-1">
-                      {item.subtitle.map((sub) => (
-                        <SidebarMenuItem key={sub.title}>
-                          <SidebarMenuButton asChild size="sm">
-                            <a href={sub.url}>
-                              <sub.icon />
-                              <span>{sub.title}</span>
-                            </a>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      ))}
-                    </SidebarMenu>
-                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

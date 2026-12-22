@@ -63,17 +63,17 @@ export function ButtonAddNewPengeluaran({
       {small_ver ? (
         <Button
           onClick={() => setOpen(true)}
-          variant={"default"}
-          className="bg-blue-600 text-white hover:bg-blue-400 hover:cursor-pointer"
+          size="icon-sm"
+          aria-label="Tambah pengeluaran"
         >
           <Plus className="w-4 h-4" />
         </Button>
       ) : (
         <Button
           onClick={() => setOpen(true)}
-          className="bg-blue-600 text-white hover:bg-blue-400 hover:cursor-pointer"
         >
-          Tambah baru
+          <Plus />
+          Tambah pengeluaran
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -137,7 +137,7 @@ export function AddNewPengeluaranForm({
             <FormItem>
               <FormLabel>Nama Pengeluaran</FormLabel>
               <FormControl>
-                <Input placeholder="e.g. Pulsa dan internet" {...field} />
+                <Input placeholder="Contoh: Pulsa dan internet" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -206,7 +206,7 @@ export function AddNewPengeluaranForm({
               <FormControl>
                 <Input
                   type="number"
-                  placeholder="Masukan nominal"
+                  placeholder="Masukkan nominal"
                   {...field}
                   onChange={(e) => field.onChange(Number(e.target.value))}
                   onWheel={(e) => e.currentTarget.blur()}

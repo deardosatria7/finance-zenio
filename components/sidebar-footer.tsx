@@ -4,19 +4,21 @@ import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
 import { ModeToggle } from "./theme-toggler";
 import { User } from "lucide-react";
+import LogoutButton from "./logout-button";
 
 export default function SidebarFooterComponent() {
   const { data: session } = authClient.useSession();
 
   if (session) {
     return (
-      <div className="flex items-center justify-between gap-4 p-4 border-t">
+      <div className="flex flex-col gap-2 border-t pt-3">
+        <div className="flex items-center justify-between gap-2 px-2">
         <div className="flex items-center gap-3 overflow-hidden">
           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted">
             {session.user.image ? (
               <Image
                 src={session.user.image}
-                alt="Profile picture"
+                alt="Foto profil"
                 fill
                 className="object-cover"
               />
@@ -37,6 +39,8 @@ export default function SidebarFooterComponent() {
           </div>
         </div>
         <ModeToggle />
+        </div>
+        <LogoutButton />
       </div>
     );
   }

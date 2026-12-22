@@ -20,21 +20,23 @@ export default function Pagination({
   }
 
   return (
-    <div className="flex items-center gap-2 mt-4">
+    <div className="flex items-center gap-2">
       <Button
+        variant="outline"
         onClick={() => goToPage(currentPage - 1)}
         disabled={currentPage === 1}
       >
-        Prev
+        Sebelumnya
       </Button>
       <Button
+        variant="outline"
         onClick={() => goToPage(currentPage + 1)}
         disabled={currentPage === totalPages}
       >
-        Next
+        Berikutnya
       </Button>
-      <span className="text-sm">
-        Page {currentPage} / {totalPages}
+      <span className="ml-auto text-sm text-muted-foreground">
+        Halaman {currentPage} dari {totalPages}
       </span>
     </div>
   );

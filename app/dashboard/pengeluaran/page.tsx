@@ -3,8 +3,9 @@ import { db } from "@/db";
 import { pengeluaran } from "@/db/schema";
 import { getUserSessionSSR } from "@/lib/session";
 import { and, eq, ilike, gte, lt, sql } from "drizzle-orm";
-import BackButton from "@/components/back-button";
-import { formatRupiah, getDateRange } from "@/lib/utils";
+import { PageHeader, PageShell } from "@/components/page-header";
+import { StatCard } from "@/components/stat-card";
+import { getDateRange } from "@/lib/utils";
 import Pagination from "@/components/pagination";
 import PengeluaranTable from "./components/pengeluaran-table";
 import { ButtonAddNewPengeluaran } from "./components/add-new-pengeluaran";
@@ -113,46 +114,38 @@ export default async function PengeluaranPage({
     : null;
 
   return (
-    <>
-      <div className="mt-2 p-4 flex flex-col gap-4 mx-auto">
-        <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-          <SearchBar />
-          <MonthFilter />
-          <WalletFilter wallets={wallets} />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div className="px-5 py-3 border rounded-xl shadow-lg">
-            <span className="text-sm text-neutral-400">
-              Total pengeluaran all time:
-            </span>{" "}
-            {formatRupiah(allTimeResult[0].total)}
-          </div>
-          <div className="px-5 py-3 border rounded-xl shadow-lg">
-            <span className="text-sm text-neutral-400">
-              Total pengeluaran bulan ini:
-            </span>{" "}
-            {formatRupiah(monthResult[0].total)}
-          </div>
-          {filteredTotal !== null && dateFrom && (
-            <div className="px-5 py-3 border rounded-xl shadow-lg sm:col-span-2 border-rose-200 dark:border-rose-900">
-              <span className="text-sm text-neutral-400">
-                Total hasil filter:
-              </span>{" "}
-              <span className="font-semibold text-rose-600 dark:text-rose-400">
-                {formatRupiah(filteredTotal)}
-              </span>
-            </div>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <BackButton className="w-fit" />
-          <ButtonAddNewPengeluaran wallets={walletAktif} />
+    <PageShell>
+        <PageHeader title="Pengeluaran" description="Semua catatan pengeluaran kamu">
           <ExportButton
             type="pengeluaran"
             month={filterMonth ?? undefined}
             year={filterYear ?? undefined}
             wallet={filterWallet ?? undefined}
           />
+          <ButtonAddNewPengeluaran wallets={walletAktif} />
+        </PageHeader>
+        <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+          <SearchBar />
+          <MonthFilter />
+          <WalletFilter wallets={wallets} />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <StatCard
+            label="Total pengeluaran sepanjang waktu"
+            value={allTimeResult[0].total}
+          />
+          <StatCard
+            label="Total pengeluaran bulan ini"
+            value={monthResult[0].total}
+          />
+          {filteredTotal !== null && dateFrom && (
+            <StatCard
+              label="Total hasil filter"
+              value={filteredTotal}
+              tone="keluar"
+              className="sm:col-span-2"
+            />
+          )}
         </div>
         <div>
           <PengeluaranTable data={dataPengeluaran} wallets={walletAktif} />
@@ -162,7 +155,6 @@ export default async function PengeluaranPage({
             <Pagination currentPage={page} totalPages={totalPages} />
           )}
         </div>
-      </div>
-    </>
+    </PageShell>
   );
 }

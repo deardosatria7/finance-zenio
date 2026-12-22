@@ -44,14 +44,14 @@ export function SearchBar({ withPagination = true }: searchBarProps) {
   return (
     <div className="flex w-full max-w-md items-center space-x-2">
       <Input
-        placeholder="Cari sesuatu..."
+        placeholder="Cari nama transaksi..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         onKeyDown={handleKeyDown}
         disabled={isPending}
-        className="text-sm"
+        className="bg-card text-sm"
       />
-      <Button type="button" onClick={handleSearch} disabled={isPending}>
+      <Button type="button" aria-label="Cari" onClick={handleSearch} disabled={isPending}>
         <Search className="h-4 w-4" />
       </Button>
     </div>

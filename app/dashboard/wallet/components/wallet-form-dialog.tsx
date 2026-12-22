@@ -51,7 +51,6 @@ export function WalletFormDialog({ wallet }: WalletFormDialogProps) {
       ) : (
         <Button
           onClick={() => setOpen(true)}
-          className="bg-green-600 text-white hover:bg-green-400 hover:cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Tambah wallet

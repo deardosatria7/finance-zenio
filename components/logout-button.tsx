@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "./ui/button";
@@ -14,22 +15,24 @@ export default function LogoutButton() {
     startTransition(async () => {
       try {
         await authClient.signOut();
-        toast.success("Berhasil logout");
+        toast.success("Berhasil keluar");
         router.push("/auth");
-        router.refresh(); // 🔥 penting untuk sync session
+        router.refresh(); // wajib agar session tersinkron
       } catch {
-        toast.error("Gagal logout");
+        toast.error("Gagal keluar");
       }
     });
   };
 
   return (
     <Button
+      variant="ghost"
       onClick={handleLogout}
       disabled={isPending}
-      className="rounded-md px-4 py-2 text-sm font-medium bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 hover:cursor-pointer"
+      className="w-full justify-start text-muted-foreground"
     >
-      {isPending ? "Logging out..." : "Logout"}
+      <LogOut />
+      {isPending ? "Keluar..." : "Keluar"}
     </Button>
   );
 }
