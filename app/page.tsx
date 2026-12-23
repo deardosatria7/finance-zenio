@@ -70,15 +70,16 @@ export default function LandingPage() {
         </Button>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 md:px-8">
+      <main className="mx-auto max-w-6xl px-4">
         <section className="grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2">
           <div>
-            <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-balance md:text-6xl">
-              Tahu ke mana <span className="text-primary">uangmu pergi</span>
+            <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-balance md:text-5xl">
+              Catat setiap{" "}
+              <span className="text-primary">pengeluaran/pemasukan</span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-muted-foreground text-pretty">
-              Catat pemasukan dan pengeluaran lewat web atau chat WhatsApp, lalu
-              lihat ringkasannya tiap bulan.
+              Pantau kemana uangmu pergi, catat melalui platform web atau kirim
+              pesan ke WhatsApp, lalu lihat ringkasannya tiap bulan.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button size="lg" asChild>
