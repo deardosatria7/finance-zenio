@@ -75,7 +75,11 @@ export default function LandingPage() {
           <div>
             <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-balance md:text-5xl">
               Catat setiap{" "}
-              <span className="text-primary">pengeluaran/pemasukan</span>
+              <span className="text-primary">
+                pengeluaran/
+                <wbr />
+                pemasukan
+              </span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-muted-foreground text-pretty">
               Pantau kemana uangmu pergi, catat melalui platform web atau kirim
@@ -83,7 +87,7 @@ export default function LandingPage() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button size="lg" asChild>
-                <Link href="/auth">Mulai mencatat</Link>
+                <Link href="/auth">Dashboard</Link>
               </Button>
               <Button size="lg" variant="ghost" asChild>
                 <Link href="#fitur">Lihat fitur</Link>
