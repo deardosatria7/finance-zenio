@@ -51,9 +51,18 @@ const WalletIdSchema = z.number({ error: "Pilih wallet" }).int().positive();
 const kategoriDari = (daftar: readonly string[]) =>
   z.string().refine((k) => daftar.includes(k), "Pilih kategori");
 
-// "YYYY-MM-DD" menurut WIB; z.iso.date menolak tanggal yang tidak ada (31 Feb)
-const TanggalSchema = z.iso
-  .date("Tanggal tidak valid")
+// Date menggeser 31 Feb ke Maret, jadi hasilnya dicocokkan lagi dengan input
+function tanggalAda(t: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
+  const d = new Date(`${t}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(t);
+}
+
+// "YYYY-MM-DD" menurut WIB.
+// Jangan pakai z.iso.date: build Turbopack mengubahnya jadi z.date, semua string ditolak
+const TanggalSchema = z
+  .string("Tanggal tidak valid")
+  .refine(tanggalAda, "Tanggal tidak valid")
   .refine((t) => t >= "2000-01-01", "Tanggal terlalu lama")
   .refine((t) => t <= hariIniWIB(), "Tidak boleh di masa depan");
 
